@@ -9,7 +9,7 @@ struct AtmosphereUniforms {
     var e: SIMD4<Float> // scene parameters; street: eye height, horizon, focal length, seed
     var f: SIMD4<Float> // parallax: street offset (uv), Neon Streets translation (m) or bokeh offset
     var k: SIMD4<Float> // parallax: glass offset (uv), glass zoom, street zoom
-    var g: SIMD4<Float> // neon clock region: x, y, width, height (glass units)
+    var g: SIMD4<Float> // clock region (legacy), or street mirror pass flag and target size XY
     var h: SIMD4<Float> // neon clock brightness (flicker), clock enabled, heavy rain, drop squash (raked pane)
     var m: SIMD4<Float> // realm: kind (7 Neon Spire, 8 Ashfall, 10 Neon Streets), shape-layer weights: sharp, soft, haze
 }

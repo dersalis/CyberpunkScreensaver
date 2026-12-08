@@ -18,7 +18,7 @@ struct Uniforms {
     float4 e; // scene parameters; street: eye height, horizon, focal length, seed
     float4 f; // parallax: street offset (uv), Neon Streets translation (m) or bokeh offset
     float4 k; // parallax: glass offset (uv), glass zoom, street zoom
-    float4 g; // neon clock region: x, y, width, height (glass units)
+    float4 g; // clock region (legacy), or street mirror pass flag and target size XY
     float4 h; // neon clock brightness (flicker), clock enabled, heavy rain, drop squash (raked pane)
     float4 m; // realm: 7 Neon Spire, 8 Ashfall, 10 Neon Streets, shape-layer weights: sharp, soft, haze
 };
@@ -322,6 +322,8 @@ float4 facadeColor(ShapeVOut in, float t, float realm) {
 
 // A street instance uses three world-space corners. Homogeneous projection
 // provides perspective-correct coordinates for both depth testing and surface detail.
+constant float streetReflectionTop = 0.75;
+
 struct StreetVOut {
     float4 position [[position]];
     float3 world;
@@ -352,6 +354,11 @@ vertex StreetVOut streetVertex(uint vid [[vertex_id]],
     out.position = float4(scale * (world.x + U.f.z) / U.a.x - 2.0 * U.f.x * w,
                           scale * (world.y - U.e.x + U.f.w) + w * (1.0 - 2.0 * U.e.y + 2.0 * U.f.y),
                           w - 0.26, w);
+    if (U.g.x > 0.5) {
+        // Mirror across y = 0, then remap the bottom quarter of the viewport.
+        out.position.y = (out.position.y - 2.0 * scale * world.y + streetReflectionTop * w)
+                       / (1.0 - streetReflectionTop);
+    }
     out.world = world;
     out.extent = float2(length(u), length(v));
     out.uv = uv;
@@ -386,10 +393,68 @@ float streetWindowLight(float2 cell, float seed, float time) {
     return mix(before, after, transition);
 }
 
-fragment float4 streetFragment(StreetVOut in [[stage_in]], constant Uniforms& U [[buffer(0)]]) {
+// Water fills irregular depressions in world space. A drop in each seeded
+// patch sends a short ring across the puddle; distant rings are filtered out.
+float3 streetWetSurface(float3 base, StreetVOut in, float material, constant Uniforms& U,
+                        texture2d<float> sharp, texture2d<float> soft, sampler s) {
+    float wet = smoothstep(0.03, 0.86, U.h.z);
+    if (wet <= 0.0) return base;
+
+    float3 p = in.world;
+    float2 surface = p.xz;
+    float2 screen = in.position.xy / U.g.yz;
+    float2 reflected = float2(screen.x, (screen.y - streetReflectionTop) / (1.0 - streetReflectionTop));
+    bool paving = material > 0.5 && material < 1.5;
+    float gutter = smoothstep(2.42, 3.03, abs(p.x)) * (1.0 - smoothstep(3.35, 4.12, abs(p.x)));
+    float2 pools = surface * float2(1.32, 0.55) + U.e.w * 19.0;
+    float contour = vnoise(pools) * 0.72 + vnoise(pools * 3.6 + 4.1) * 0.28;
+    float puddle = smoothstep(0.57, 0.66, contour + wet * 0.13 + gutter * 0.14);
+    if (paving) puddle *= 0.42;
+
+    float2 rippleGrid = surface * 1.24;
+    float2 rippleCell = floor(rippleGrid);
+    float stamp = hash12(rippleCell + 6.7);
+    float impact = (U.a.y * (0.82 + stamp * 0.73)) + stamp * 13.0;
+    float life = fract(impact);
+    float2 center = float2(hash12(rippleCell + floor(impact) * 3.9),
+                           hash12(rippleCell - floor(impact) * 5.2 + 17.0));
+    float2 delta = fract(rippleGrid) - (0.5 + (center - 0.5) * 0.30);
+    float radius = length(delta);
+    float band = radius - life * 0.31;
+    float ring = exp(-abs(band) * 42.0) * smoothstep(0.02, 0.14, life) *
+                 (1.0 - smoothstep(0.54, 0.98, life));
+    float resolved = 1.0 - smoothstep(0.035, 0.23, max(fwidth(rippleGrid.x), fwidth(rippleGrid.y)));
+    float2 ripple = delta / max(0.035, radius) * sin(band * 119.0) * ring * resolved * puddle;
+    float2 grain = float2(vnoise(surface * 16.0 + 2.1), vnoise(surface * 12.5 + 81.0)) - 0.5;
+
+    float2 screenScale = float2(1.0 / U.a.x, 1.0 / (1.0 - streetReflectionTop));
+    reflected += (ripple * float2(0.0025, 0.0040) + grain * mix(0.018, 0.003, puddle)) * screenScale;
+    // Raised paving uses the road's reflection with a small height correction.
+    if (paving) reflected.y += (2.0 * U.e.z * p.y / max(p.z, 1.0)) * screenScale.y;
+    float3 mirror = sharp.sample(s, reflected).rgb;
+    float3 blurred = soft.sample(s, reflected).rgb;
+    float3 streak = soft.sample(s, reflected - float2(0.0, 0.073 + 0.09 * grain.y)).rgb;
+
+    float waist = max(U.e.x - p.y, 0.03);
+    float incidence = saturate(waist / length(float3(p.x, waist, p.z)));
+    float fresnel = 0.02 + 0.98 * pow(1.0 - incidence, 5.0);
+    float reflectivity = mix(0.14, 0.54, puddle) * (0.49 + 0.70 * fresnel) * wet;
+    reflectivity *= paving ? 0.57 : 1.0;
+    float3 reflectedLight = mix(blurred * 0.65 + streak * 0.48, mirror, puddle * 0.88);
+    float3 reflectedAir = float3(0.006, 0.012, 0.021) * (0.65 + 0.35 * fresnel);
+    float glint = min(0.18, dot(reflectedLight, float3(0.21, 0.72, 0.07)) * 0.26) * ring * puddle * resolved;
+    base *= mix(1.0, 0.67 - 0.15 * puddle, wet);
+    return base + reflectivity * (reflectedLight + reflectedAir) + glint * wet * 0.42;
+}
+
+fragment float4 streetFragment(StreetVOut in [[stage_in]], constant Uniforms& U [[buffer(0)]],
+                               texture2d<float> sharpReflection [[texture(0)]],
+                               texture2d<float> softReflection [[texture(1)]], sampler s [[sampler(0)]]) {
     float3 p = in.world;
     float2 local = in.surface;
     float material = in.materialSeed.x;
+    bool surface = material < 1.5 || material > 10.5;
+    if (U.g.x > 0.5 && surface) discard_fragment();
     float seed = in.materialSeed.y;
     float grime = vnoise(local * float2(0.93, 0.34) + seed * 12.0);
     float detail = vnoise(local * 8.5 + seed);
@@ -404,11 +469,6 @@ fragment float4 streetFragment(StreetVOut in [[stage_in]], constant Uniforms& U 
         float aggregate = vnoise(p.xz * 61.0) * (1.0 - smoothstep(0.2, 0.9, length(fwidth(p.xz)) * 61.0));
         base = float3(0.010, 0.016, 0.023) * (0.67 + 0.74 * patches + 0.18 * aggregate)
              + lane * float3(0.033, 0.037, 0.034) * smoothstep(0.35, 0.78, detail);
-        if (material > 10.5) {
-            float2 shadow = (in.uv * 2.0 - 1.0) * float2(1.12, 1.05);
-            float contact = 1.0 - smoothstep(0.35, 1.0, length(shadow));
-            base *= 1.0 - 0.77 * contact;
-        }
     } else if (material < 1.5) {
         float2 grid = p.xz / float2(0.62, 1.04);
         base *= 1.2 - panelSeam(grid, 0.026) * 0.63;
@@ -455,6 +515,14 @@ fragment float4 streetFragment(StreetVOut in [[stage_in]], constant Uniforms& U 
         base += shade * float3(0.008, 0.025, 0.037);
     }
 
+    if (surface && abs(p.y) < 0.25) {
+        base = streetWetSurface(base, in, material, U, sharpReflection, softReflection, s);
+    }
+    if (material > 10.5) {
+        float2 shadow = (in.uv * 2.0 - 1.0) * float2(1.12, 1.05);
+        float contact = 1.0 - smoothstep(0.35, 1.0, length(shadow));
+        base *= 1.0 - 0.77 * contact;
+    }
     float nearFog = 0.003 + 0.006 * exp(-p.y * 0.24);
     float haze = 1.0 - exp(-p.z * nearFog - max(p.z - 23.0, 0.0) * 0.007);
     float3 air = float3(0.025, 0.051, 0.082);

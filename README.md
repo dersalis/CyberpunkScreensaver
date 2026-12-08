@@ -38,7 +38,7 @@ Wybierz konfigurację Debug w Xcode lub użyj `./build.sh debug`. Skrypt zapisuj
 - Sources/Resources — miniatury i licencja.
 - Tests — testy statyczne i program testowy Swift.
 
-Etapy 1 i 2 scenerii „Opustoszała ulica” obejmują architekturę ulicy i oświetlenie. Mokre odbicia i para mają osobny etap. Opcja **Dryf kamery** dodaje subtelny ruch perspektywy. Systemowe **Ogranicz ruch** wyłącza dryf. Opcja **Chronograf** wyświetla godzinę systemową na różowym szyldzie bliższego mostku. Po wyłączeniu godziny szyld wraca do zwykłego wzoru. Szczegóły w `docs/ROADMAP.md`.
+Etapy 1 i 2 scenerii „Opustoszała ulica” obejmują architekturę ulicy i oświetlenie. Mokry asfalt i kałuże odbijają bieżące światło sceny. Siła odbić i zmarszczki na wodzie zależą od ustawienia opadów. Opcja **Dryf kamery** dodaje subtelny ruch perspektywy. Systemowe **Ogranicz ruch** wyłącza dryf. Opcja **Chronograf** wyświetla godzinę systemową na różowym szyldzie bliższego mostku. Po wyłączeniu godziny szyld wraca do zwykłego wzoru. Szczegóły w `docs/ROADMAP.md`.
 
 ## Walidacja
 

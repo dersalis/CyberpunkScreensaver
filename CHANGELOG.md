@@ -1,5 +1,9 @@
 # Changelog
 
+## W przygotowaniu — Opustoszała ulica
+
+- Dodano mokry asfalt i chodniki, kałuże z falami po kroplach oraz ostre i rozmyte odbicia bieżącego obrazu ulicy.
+
 ## 0.3.0 — Opustoszała ulica, etap 2
 
 - Ujednolicono nazwę produktu. Pakiet wygaszacza to `Cyberpunk.saver`, a jego plik wykonywalny to `Cyberpunk`.

@@ -51,6 +51,13 @@ final class MetalAtmosphere {
     private let seed: Float
     private let inFlight = DispatchSemaphore(value: MetalAtmosphere.framesInFlight)
 
+    private struct StreetReflections {
+        let sharp: MTLTexture
+        let soft: MTLTexture
+        let depth: MTLTexture
+    }
+
+    private var streetReflections: StreetReflections?
     private var sceneTex: MTLTexture?
     private var smallTex: MTLTexture?
     private var blurTex: MTLTexture?
@@ -306,36 +313,28 @@ final class MetalAtmosphere {
         u.h.z = precipitation
         u.h.w = 1
 
-        // 0b. Neon tubes, panels and water streaks, then their three blurs
+        // 0b. Draw the mirrored street, then the regular geometry and its glow.
         var shapeLayers: [MTLTexture] = [blank, blank, blank]
         if shapeCount > 0, let shapesTex, let shapesSharp, let shapesQuarter, let shapesSoft,
            let shapesEighth, let shapesHaze, let blurSharp, let blurSoft, let blurHaze {
-            if let enc = beginPass(cb, shapesTex, clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0),
-                                   depth: streetDepthTexture) {
-                enc.setVertexBuffer(shapeBuffer, offset: 0, index: 0)
-                enc.setVertexBytes(&u, length: uSize, index: 1)
-                enc.setFragmentBytes(&u, length: uSize, index: 0)
-                // opaque shapes first (far to near), then whatever glows on top of them
-                let opaque = min(opaqueCount, shapeCount)
-                if opaque > 0 {
-                    enc.setRenderPipelineState(facadePipeline)
-                    if let streetDepthState { enc.setDepthStencilState(streetDepthState) }
-                    enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: opaque)
-                }
-                if shapeCount > opaque {
-                    enc.setDepthStencilState(streetLightDepthState)
-                    enc.setRenderPipelineState(shapePipeline)
-                    if scene == .neonStreets {
-                        enc.setFragmentTexture(clockTextures.first ?? blank, index: 0)
-                        enc.setFragmentTexture(clockTextures.count > 2 ? clockTextures[2] : blank, index: 1)
-                        enc.setFragmentTexture(clockTextures.isEmpty ? blank : (clock.digitMap ?? blank), index: 2)
-                        enc.setFragmentSamplerState(sampler, index: 0)
+            let opaque = min(opaqueCount, shapeCount)
+            var reflected: StreetReflections?
+            if scene == .neonStreets {
+                u.g = SIMD4(0, Float(shapesTex.width), Float(shapesTex.height), 0)
+                if precipitation > 0.03, let textures = streetReflections {
+                    var mirror = u
+                    mirror.g.x = 1
+                    if encodeShapes(cb, target: textures.sharp, depth: textures.depth, uniforms: &mirror,
+                                    buffer: shapeBuffer, opaque: opaque, total: shapeCount,
+                                    clockTextures: clockTextures) {
+                        blurSharp.encode(commandBuffer: cb, sourceTexture: textures.sharp, destinationTexture: textures.soft)
+                        reflected = textures
                     }
-                    enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4,
-                                       instanceCount: shapeCount - opaque, baseInstance: opaque)
                 }
-                enc.endEncoding()
             }
+            _ = encodeShapes(cb, target: shapesTex, depth: streetDepthTexture, uniforms: &u,
+                             buffer: shapeBuffer, opaque: opaque, total: shapeCount,
+                             clockTextures: clockTextures, reflections: reflected)
             if scene != .neonStreets {
                 blurSharp.encode(commandBuffer: cb, sourceTexture: shapesTex, destinationTexture: shapesSharp)
             }
@@ -442,6 +441,43 @@ final class MetalAtmosphere {
 
     // MARK: - Resources
 
+    @discardableResult
+    private func encodeShapes(_ cb: MTLCommandBuffer, target: MTLTexture, depth: MTLTexture?,
+                              uniforms: inout AtmosphereUniforms, buffer: MTLBuffer,
+                              opaque: Int, total: Int, clockTextures: [MTLTexture],
+                              reflections: StreetReflections? = nil) -> Bool {
+        guard let enc = beginPass(cb, target, clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0),
+                                  depth: depth) else { return false }
+        let size = MemoryLayout<AtmosphereUniforms>.stride
+        enc.setVertexBuffer(buffer, offset: 0, index: 0)
+        enc.setVertexBytes(&uniforms, length: size, index: 1)
+        enc.setFragmentBytes(&uniforms, length: size, index: 0)
+        if opaque > 0 {
+            enc.setRenderPipelineState(facadePipeline)
+            if let streetDepthState {
+                enc.setDepthStencilState(streetDepthState)
+                enc.setFragmentTexture(reflections?.sharp ?? blank, index: 0)
+                enc.setFragmentTexture(reflections?.soft ?? blank, index: 1)
+                enc.setFragmentSamplerState(sampler, index: 0)
+            }
+            enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: opaque)
+        }
+        if total > opaque {
+            enc.setDepthStencilState(streetLightDepthState)
+            enc.setRenderPipelineState(shapePipeline)
+            if scene == .neonStreets {
+                enc.setFragmentTexture(clockTextures.first ?? blank, index: 0)
+                enc.setFragmentTexture(clockTextures.count > 2 ? clockTextures[2] : blank, index: 1)
+                enc.setFragmentTexture(clockTextures.isEmpty ? blank : (clock.digitMap ?? blank), index: 2)
+                enc.setFragmentSamplerState(sampler, index: 0)
+            }
+            enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4,
+                               instanceCount: total - opaque, baseInstance: opaque)
+        }
+        enc.endEncoding()
+        return true
+    }
+
     private func beginPass(_ cb: MTLCommandBuffer, _ texture: MTLTexture, clear: MTLClearColor?,
                            depth: MTLTexture? = nil) -> MTLRenderCommandEncoder? {
         let rp = MTLRenderPassDescriptor()
@@ -500,9 +536,17 @@ final class MetalAtmosphere {
               let f = makeTexture(.rgba16Float, ew, eh, rw)
         else { return failed() }
         var depth: MTLTexture?
+        var reflections: StreetReflections?
         if streetDepthState != nil {
-            guard let texture = makeTexture(.depth32Float, hw, hh, .renderTarget) else { return failed() }
-            depth = texture
+            // The mirror covers only the bottom quarter, at the same pixel scale
+            // as the street layer, so its targets need one quarter of its height.
+            let rh = max(1, hh / 4)
+            guard let streetDepth = makeTexture(.depth32Float, hw, hh, .renderTarget),
+                  let sharp = makeTexture(.rgba16Float, hw, rh, rt),
+                  let soft = makeTexture(.rgba16Float, hw, rh, rw),
+                  let reflectedDepth = makeTexture(.depth32Float, hw, rh, .renderTarget) else { return failed() }
+            depth = streetDepth
+            reflections = StreetReflections(sharp: sharp, soft: soft, depth: reflectedDepth)
         }
         let shapeSet = [a, b, c, d, e, f]
         func blur(_ sigma: Float) -> MPSImageGaussianBlur {
@@ -519,6 +563,7 @@ final class MetalAtmosphere {
         gaussian = blur(max(2, Float(sh) * 0.03))
         shapesTex = shapeSet[0]
         streetDepthTexture = depth
+        streetReflections = reflections
         shapesSharp = shapeSet[1]
         shapesQuarter = shapeSet[2]
         shapesSoft = shapeSet[3]

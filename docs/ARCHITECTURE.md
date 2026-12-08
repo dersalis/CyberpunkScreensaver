@@ -24,6 +24,8 @@ Realm ID 10 uses Opustoszała ulica (internally Neon Streets). Its static geomet
 
 The street's opaque prefix is followed by static emissive quads for sign faces, trim and projected wall spill. The emissive pipeline shares the perspective vertex shader and reads the scene's depth without writing to it. Its fragment shader derives each fixture's intensity from time, seed and profile. The same source state controls trim, spill, and bloom generated from the HDR texture. The animated letters are analytic strokes; sampled textures are not used for signs.
 
+The street renderer mirrors its depth-tested geometry and emissive signs across the road into an HDR texture covering the bottom quarter of the viewport. It uses the same frame's clock masks, vehicles and fixture intensity for both draws. A blurred copy supplies rough asphalt and paving. Puddle coverage comes from world-space surface noise, and seeded ripples perturb the reflection at a scale filtered by distance. The road uses a single reflection plane; paving compensates approximately for its small height above the road. No reflection pass runs at zero rain or in the legacy realms.
+
 ## Apple platform choices
 
 SwiftUI and Observation cover the new interface and data binding, using NSHostingController for the legacy screen-saver host boundary. Canvas draws lightweight, original vector previews; these are illustrative, not Metal screenshots. Liquid Glass is limited to the primary action on macOS 26+ with older-system SwiftUI fallback. Metal/MPS are retained to support both Apple Silicon and Intel. Swift 5 compatibility mode remains until actor-isolation and framework interoperability are validated in Xcode. No Metal 4-only or visionOS features are claimed.

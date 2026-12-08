@@ -85,3 +85,10 @@ The signed universal build and AppKit preview start, resize, stop and restart pa
 | 2560 × 1080 | 1.47 ms | 2.17 ms |
 
 Timing measures the last 75 serial GPU command buffers after a 15-frame warmup. Display presentation, persistent heat, memory and power, Intel execution, and 4K/5K host performance remain open. Wet surface reflections and their response to fixture brightness are part of Stage 3.
+
+## Wet street verification
+
+- Compare references with the same seed at 95% and 0% precipitation. At 0% the wet-surface pass is skipped. At 95%, gate and sign reflections appear on the road and paving.
+- With precipitation still at 95%, compare high and low neon intensity. The reflection must respond to the same light state as the geometry above it.
+- Inspect the road with the passing vehicle and clock active. Reflections should move with the vehicle and remain occluded by the opaque foreground.
+- The smoke-test captures ran at 1920 × 1080 on Apple M2 Pro. Long-duration performance and older GPU compatibility remain open.
