@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 Alpha — Opustoszała ulica, etap 2
+## 0.3.0 — Opustoszała ulica, etap 2
 
 - Pierwsza sceneria nazywa się „Opustoszała ulica”. Wycofano Orbital Docks, a jej zapisany wybór otwiera „Opustoszała ulica” z zachowaniem preferencji.
 
@@ -22,13 +22,13 @@
 - Każde źródło ma własne ziarno i jeden z pięciu profili. Jasność szyldu i jego poświata na ścianie korzystają z tych samych parametrów.
 - Światło neonów przechodzi przez istniejący bloom, deszcz i kompozycję HDR. Widoczność elementów świetlnych uwzględnia głębię ulicy.
 
-## 0.3.0 Alpha — Neon Streets, etap 1
+## Prace nad 0.3.0 — Neon Streets, etap 1
 
 - Zastąpiono pierwszą scenę widokiem z poziomu ulicy z nieruchomą kamerą na wysokości 1,7 m.
 - Dodano budynki 3D, asfalt i chodniki, bramy, mosty techniczne, witryny, przewody i rury. Metal sprawdza widoczność powierzchni buforem głębi.
 - Zachowano pozostałe sceny i odczyt wcześniejszych ustawień. W nowej scenie zegar jest przewidziany jako element szyldu.
 
-## 0.3.0 Alpha — Rainy Metropolis, etap 1 (historycznie)
+## Prace nad 0.3.0 — Rainy Metropolis, etap 1 (historycznie)
 
 - W podglądzie kompilacji Debug można otworzyć Studio atmosfery przyciskiem Ustawienia….
 

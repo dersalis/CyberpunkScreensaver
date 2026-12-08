@@ -1,4 +1,4 @@
-# Cyberpunk — 0.3.0 Alpha
+# Cyberpunk — 0.3.0
 
 Proceduralny wygaszacz ekranu macOS z autorskim światem science fiction w estetyce futurystycznego neo-noir, inspirowanej nastrojem Blade Runnera. Bez użycia jego znaków, postaci, projektów pojazdów, muzyki ani kadrów filmowych. Nie odtwarza gotowych filmów ani statycznych fotografii: krajobrazy, światło, wilgoć i ruch są generowane w czasie rzeczywistym.
 
@@ -47,7 +47,7 @@ Etapy 1 i 2 scenerii „Opustoszała ulica” obejmują architekturę ulicy i o�
 - `./build.sh` — wymaga macOS i odpowiedniego SDK.
 - `docs/TEST_PLAN.md` — testy obrazu, dostępności, cyklu życia i wydajności.
 
-**Status: Alpha.** Testy statyczne działają lokalnie. Sprawdzenie kompilacji i renderowania wymaga macOS.
+Testy statyczne działają lokalnie. Sprawdzenie kompilacji i renderowania wymaga macOS.
 
 ## Pochodzenie
 

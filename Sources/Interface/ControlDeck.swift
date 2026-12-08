@@ -21,44 +21,44 @@ struct ControlDeck: View {
     var body: some View {
         @Bindable var model = model
         VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("CYBERPUNK").font(.caption.monospaced()).tracking(3).foregroundStyle(.secondary)
-                    Text(local("Atmosphere Studio", "Studio atmosfery")).font(.largeTitle.bold())
-                    Text(local("Design the world beyond the glass.", "Zaprojektuj świat za szybą.")).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Image(systemName: "aqi.medium").font(.system(size: 40, weight: .light)).foregroundStyle(tint(model.draft.realm))
+            VStack(alignment: .leading, spacing: 4) {
+                Text("CYBERPUNK").font(.caption.monospaced()).tracking(3).foregroundStyle(.secondary)
+                Text(local("City of the Future", "Miasto przyszłości")).font(.largeTitle.bold())
+                Text(local("Choose a scene and adjust precipitation and lighting",
+                           "Wybierz scenerię, dopasuj opady oraz oświetlenie")).foregroundStyle(.secondary)
             }
-            HStack(spacing: 10) {
-                ForEach(Realm.allCases) { realm in
-                    Button {
-                        model.draft.realm = realm
-                    } label: {
-                        VStack(alignment: .leading, spacing: 8) {
-                            RealmArtwork(realm: realm, tint: tint(realm))
-                                .frame(height: 52)
-                                .clipShape(RoundedRectangle(cornerRadius: 9))
-                                .accessibilityHidden(true)
-                            Image(systemName: realm.symbol).font(.title3).foregroundStyle(tint(realm))
-                            Text(realm.title).font(.headline)
-                            Text(realm.subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
-                            Spacer(minLength: 0)
-                            if model.draft.realm == realm {
-                                Label(local("Selected", "Wybrano"), systemImage: "checkmark.circle.fill")
-                                    .font(.caption2.weight(.semibold)).foregroundStyle(tint(realm))
-                            } else {
-                                Text(" ").font(.caption2)
+            VStack(alignment: .leading, spacing: 10) {
+                Text(local("Scene", "Scena")).font(.headline)
+                HStack(spacing: 10) {
+                    ForEach(Realm.allCases) { realm in
+                        Button {
+                            model.draft.realm = realm
+                        } label: {
+                            VStack(alignment: .leading, spacing: 8) {
+                                RealmArtwork(realm: realm, tint: tint(realm))
+                                    .frame(height: 52)
+                                    .clipShape(RoundedRectangle(cornerRadius: 9))
+                                    .accessibilityHidden(true)
+                                Image(systemName: realm.symbol).font(.title3).foregroundStyle(tint(realm))
+                                Text(realm.title).font(.headline)
+                                Text(realm.subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                                Spacer(minLength: 0)
+                                if model.draft.realm == realm {
+                                    Label(local("Selected", "Wybrano"), systemImage: "checkmark.circle.fill")
+                                        .font(.caption2.weight(.semibold)).foregroundStyle(tint(realm))
+                                } else {
+                                    Text(" ").font(.caption2)
+                                }
                             }
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 148, alignment: .leading)
-                        .padding(12)
-                        .background(tint(realm).opacity(model.draft.realm == realm ? 0.15 : 0.04),
-                                    in: RoundedRectangle(cornerRadius: 16))
-                        .overlay(RoundedRectangle(cornerRadius: 16)
-                            .strokeBorder(tint(realm).opacity(model.draft.realm == realm ? 0.8 : 0.15)))
-                    }.buttonStyle(.plain)
-                    .accessibilityAddTraits(model.draft.realm == realm ? .isSelected : [])
+                            .frame(maxWidth: .infinity, minHeight: 148, alignment: .leading)
+                            .padding(12)
+                            .background(tint(realm).opacity(model.draft.realm == realm ? 0.15 : 0.04),
+                                        in: RoundedRectangle(cornerRadius: 16))
+                            .overlay(RoundedRectangle(cornerRadius: 16)
+                                .strokeBorder(tint(realm).opacity(model.draft.realm == realm ? 0.8 : 0.15)))
+                        }.buttonStyle(.plain)
+                        .accessibilityAddTraits(model.draft.realm == realm ? .isSelected : [])
+                    }
                 }
             }
             ScrollView {
@@ -87,7 +87,9 @@ struct ControlDeck: View {
             HStack {
                 Button(local("Restore defaults", "Przywróć domyślne")) { model.reset() }
                 Spacer()
-                Text("0.3.0 ALPHA").font(.caption.monospaced()).foregroundStyle(.secondary)
+                if let version = Bundle(for: ControlDeckWindow.self).object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+                    Text(version).font(.caption.monospaced()).foregroundStyle(.secondary)
+                }
                 doneButton
             }
         }
