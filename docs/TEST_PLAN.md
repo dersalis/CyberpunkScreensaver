@@ -2,7 +2,7 @@
 
 - [ ] Xcode 27.2: Debug/Release and target Cyberpunk.
 - [ ] SDK 26 or newer: Swift and Metal compilation.
-- [ ] CLT universal build; package identifier local.ashesandtechnology.screensaver, principal class AshesExperienceView, correct executable, licence and NOTICE.md.
+- [ ] CLT universal build of Cyberpunk.saver; package identifier local.ashesandtechnology.screensaver, principal class AshesExperienceView, Cyberpunk executable, licence and NOTICE.md.
 - [ ] Screen saver activates and exits repeatedly, without changing upstream Rain installation.
 - [ ] Legacy realms render distinct geometry, colours, vehicles and Ashfall embers.
 - [ ] Studio atmosphere: selection cards, sliders, toggles, keyboard focus, VoiceOver and close action.

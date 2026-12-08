@@ -13,7 +13,11 @@ settings = json.loads(re.sub(r",\s*([}\]])", r"\1", project.read_text()))
 target = settings["targets"][0]
 b = target["build-settings"]
 assert target["name"] == "Cyberpunk"
-assert target["product"] == "Products/AshesAndTechnology.saver"
+assert target["product"] == "Products/Cyberpunk.saver"
+assert b["PRODUCT_NAME"] == "Cyberpunk"
+assert b["WRAPPER_EXTENSION"] == "saver"
+assert any(item.get("path") == "<PRODUCTS>/Cyberpunk.saver"
+           for group in settings["files"] for item in group.get("children", []))
 assert b["PRODUCT_BUNDLE_IDENTIFIER"] == "local.ashesandtechnology.screensaver"
 assert b["INFOPLIST_KEY_NSPrincipalClass"] == "AshesExperienceView"
 assert b["INFOPLIST_KEY_CFBundleDisplayName"] == "Cyberpunk"
@@ -48,6 +52,9 @@ assert "streetVertex" in shader and "streetFragment" in shader
 assert 'forResource: "Atmosphere"' in renderer
 assert "Sources/Engine/Atmosphere.metal" in build
 assert "Sources/**/*.swift" in build
+assert 'PRODUCT=$(setting PRODUCT_NAME)' in build
+assert 'PACKAGE="$PRODUCT.saver"' in build
+assert '<key>CFBundleExecutable</key><string>$PRODUCT</string>' in build
 assert "NSHostingController" in ui and "@Observable" in prefs and "@Bindable" in ui
 assert "Canvas" in ui and "glassEffect" in ui and "#available(macOS 26.0" in ui
 assert "notify_post(event)" in prefs and "notify_register_dispatch(ExperienceStore.event" in host

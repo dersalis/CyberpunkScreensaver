@@ -2,6 +2,8 @@
 
 ## 0.3.0 — Opustoszała ulica, etap 2
 
+- Ujednolicono nazwę produktu. Pakiet wygaszacza to `Cyberpunk.saver`, a jego plik wykonywalny to `Cyberpunk`.
+
 - Pierwsza sceneria nazywa się „Opustoszała ulica”. Wycofano Orbital Docks, a jej zapisany wybór otwiera „Opustoszała ulica” z zachowaniem preferencji.
 
 - Włączono opcjonalny dryf kamery w Neon Streets z uwzględnieniem systemowego ustawienia Ogranicz ruch.

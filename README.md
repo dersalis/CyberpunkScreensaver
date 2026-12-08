@@ -19,14 +19,14 @@ Wymagany system docelowy macOS 14+, Xcode 26 SDK lub nowszy do kompilacji Liquid
 
 1. Otwórz `Cyberpunk.xcodeproj`.
 2. Zbuduj target Cyberpunk.
-3. Znajdź `AshesAndTechnology.saver` w katalogu produktów i kliknij dwukrotnie.
+3. Znajdź `Cyberpunk.saver` w katalogu produktów i kliknij dwukrotnie.
 4. Wybierz Cyberpunk w ustawieniach wygaszacza.
 
-Alternatywnie: na macOS z wybranym odpowiednim SDK uruchom `./build.sh`, a następnie `./build.sh install`. Uniwersalny pakiet arm64/x86_64 jest podpisywany ad hoc. Instalacja nie nadpisuje Rain ani poprzedniej wersji CyberpunkCity.saver. Identyfikator pakietu i techniczna nazwa pliku .saver są zachowane po zmianie nazwy na Cyberpunk, dzięki czemu ustawienia wersji 0.2.x pozostają dostępne.
+Alternatywnie: na macOS z wybranym odpowiednim SDK uruchom `./build.sh`, a następnie `./build.sh install`. Uniwersalny pakiet arm64/x86_64 jest podpisywany ad hoc. Instalacja nie nadpisuje Rain ani poprzedniej wersji CyberpunkCity.saver. Pakiet nosi nazwę `Cyberpunk.saver`. Zachowuje dotychczasowy identyfikator, dzięki czemu zapisane ustawienia pozostają dostępne.
 
 ### Podgląd w trybie Debug
 
-Wybierz konfigurację Debug w Xcode lub użyj `./build.sh debug`. Skrypt zapisuje pakiet w `build/debug/AshesAndTechnology.saver`. W prawym dolnym rogu podglądu przycisk **Ustawienia…** otwiera Studio atmosfery. Zmiany są zapisywane i stosowane w podglądzie tak samo jak przy otwarciu ustawień systemowego wygaszacza.
+Wybierz konfigurację Debug w Xcode lub użyj `./build.sh debug`. Skrypt zapisuje pakiet w `build/debug/Cyberpunk.saver`. W prawym dolnym rogu podglądu przycisk **Ustawienia…** otwiera Studio atmosfery. Zmiany są zapisywane i stosowane w podglądzie tak samo jak przy otwarciu ustawień systemowego wygaszacza.
 
 ## Architektura
 

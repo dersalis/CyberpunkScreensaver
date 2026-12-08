@@ -16,7 +16,7 @@
       "kind": "group",
       "name": "Products",
       "children": [
-        { "path": "<PRODUCTS>/AshesAndTechnology.saver", "id": "6F0EE7E230B87109001A6E6B", "type": "wrapper.cfbundle", "index": false },
+        { "path": "<PRODUCTS>/Cyberpunk.saver", "id": "6F0EE7E230B87109001A6E6B", "type": "wrapper.cfbundle", "index": false },
       ],
     },
   ],
@@ -24,7 +24,7 @@
     {
       "name": "Cyberpunk",
       "id": "6F0EE7E130B87109001A6E6B",
-      "product": "Products/AshesAndTechnology.saver",
+      "product": "Products/Cyberpunk.saver",
       "product-type": "bundle",
       "build-phases": [
         "headers",
@@ -46,7 +46,7 @@
         "MACOSX_DEPLOYMENT_TARGET": "14.0",
         "MARKETING_VERSION": "0.3.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "local.ashesandtechnology.screensaver",
-        "PRODUCT_NAME": "AshesAndTechnology",
+        "PRODUCT_NAME": "Cyberpunk",
         "STRING_CATALOG_GENERATE_SYMBOLS": "YES",
         "SWIFT_EMIT_LOC_STRINGS": "YES",
         "SWIFT_VERSION": "5.0",
